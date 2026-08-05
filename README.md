@@ -1,408 +1,273 @@
 # 🚀 ClusterDash — Offline Distributed Cluster Monitoring Dashboard
 
-> **An enterprise-grade distributed infrastructure monitoring platform built completely offline using Docker, FastAPI, PostgreSQL, Redis and Next.js.**
-
-ClusterDash is a real-time monitoring dashboard designed for multi-node environments. It continuously collects host and container telemetry from multiple machines, processes it through a centralized backend, stores historical metrics, and streams live updates to an interactive web dashboard.
-
-Unlike traditional monitoring tools that rely on cloud services, ClusterDash is designed to work **entirely on a local network**, making it suitable for secure environments, research labs, private clusters and educational deployments.
+> **An enterprise-grade, distributed infrastructure monitoring platform built completely offline using FastAPI, Next.js, PostgreSQL, Redis, and Python.**
+> 
+> Designed specifically for secure, air-gapped local networks, private clusters, and lab environments.
 
 ---
 
-# 📸 Dashboard
+## 📸 Dashboard Overview
 
-> *(Add screenshots here)*
+*(Place your dashboard previews here)*
 
-```
+```text
 images/
-├── dashboard.png
-├── topology.png
-├── alerts.png
-├── nodes.png
-└── metrics.png
+├── dashboard.png      (Real-time live telemetry metrics)
+├── topology.png       (Swarm topology visualization of nodes)
+├── alerts.png         (Real-time alert console)
+└── containers.png     (Docker container metrics and health)
 ```
 
 ---
 
-# ✨ Features
+## ✨ Core Features
 
-- ✅ Real-time distributed node monitoring
-- ✅ Docker Swarm topology visualization
-- ✅ Live CPU, RAM, Disk and Network statistics
-- ✅ Container monitoring
-- ✅ PostgreSQL historical metric storage
-- ✅ Redis caching
-- ✅ JWT secured worker authentication
-- ✅ Automatic node registration
-- ✅ Heartbeat monitoring
-- ✅ Alert generation
-- ✅ WebSocket powered live dashboard
-- ✅ Fully Offline Architecture
-- ✅ Clean Architecture (Repository + Adapter Pattern)
+* 🚀 **Sub-Second Real-Time Telemetry**: Uses persistent WebSockets to push CPU, RAM, Disk, and Network bandwidth metrics to the dashboard.
+* 🖥️ **Distributed Topology Visualization**: Automatically maps physical or virtual servers into the node architecture diagram.
+* 🔒 **Secure Worker Onboarding**: Safe authentication flow where workers register using a shared secret and receive a secure, long-lived JWT token for subsequent metric pushes.
+* 🔌 **Self-Healing Node Status**: Heartbeat sweep automatically flags offline/timed-out servers within 15 seconds.
+* 📦 **100% Air-Gapped and Offline**: No internet access is required. Dependencies can be pre-downloaded as wheels, and frontend static assets are bundled to run locally.
+* 🔔 **Instant Alerts**: Custom alerts broadcast dynamically when nodes cross utilization thresholds (CPU > 85%, RAM > 90%, Disk > 90%) or when heartbeats are lost.
+* 🧩 **Zero-Configuration Fallbacks**:
+  * **Database**: SQLite database file (`sqlite:///./clusterdash.db`) automatically initializes if PostgreSQL is not active.
+  * **Cache & Rate-Limiter**: In-memory caching runs automatically if Redis is unreachable.
+  * **Container Daemon**: Gracefully handles systems where the Docker socket is not available.
 
 ---
 
-# 🏗 System Architecture
+## 🏗️ System Architecture
 
 ```mermaid
 graph LR
+    subgraph Worker Nodes [📡 Distributed Nodes to Monitor]
+        Node1[🖥️ Physical/VM Node 1]
+        Node2[🖥️ Physical/VM Node 2]
+        Node3[🖥️ Physical/VM Node N]
+    end
 
-subgraph Worker Nodes
+    subgraph Manager [👑 Central Manager Hub]
+        Backend[⚡ FastAPI Backend]
+        Frontend[🎨 Next.js Dashboard]
+        Redis[(🧠 Redis Cache)]
+        Postgres[(📁 PostgreSQL History)]
+    end
 
-Node1[Worker Node 1]
-Node2[Worker Node 2]
-Node3[Worker Node N]
-
-end
-
-subgraph Manager
-
-Backend[FastAPI Backend]
-
-Redis[(Redis)]
-
-Postgres[(PostgreSQL)]
-
-Frontend[Next.js Dashboard]
-
-end
-
-Node1 --> Backend
-Node2 --> Backend
-Node3 --> Backend
-
-Backend --> Redis
-Backend --> Postgres
-Backend --> Frontend
+    Node1 -->|REST / WebSocket| Backend
+    Node2 -->|REST / WebSocket| Backend
+    Node3 -->|REST / WebSocket| Backend
+    Backend <--> Redis
+    Backend <--> Postgres
+    Frontend <--> Backend
 ```
 
 ---
 
-# 🔄 Monitoring Workflow
+## 🔄 Sequence Workflow
 
 ```mermaid
 sequenceDiagram
+    participant Worker Node
+    participant Manager Backend
+    participant Cache/DB
+    participant Dashboard Client
 
-participant Worker
-participant Backend
-participant PostgreSQL
-participant Redis
-participant Dashboard
-
-Worker->>Backend: Register Node
-
-Backend->>PostgreSQL: Create Node
-
-Backend-->>Worker: JWT Token
-
-loop Every 5 Seconds
-
-Worker->>Backend: Metrics
-
-Backend->>Redis: Cache
-
-Backend->>PostgreSQL: Store History
-
-Backend->>Dashboard: WebSocket Broadcast
-
-Worker->>Backend: Heartbeat
-
-Backend->>Dashboard: Update Status
-
-end
+    Worker Node->>Manager Backend: 1. Register with Shared Secret Token
+    Manager Backend->>Cache/DB: 2. Record Node Registration
+    Manager Backend-->>Worker Node: 3. Issue Unique JWT Token
+    
+    Note over Worker Node, Manager Backend: Metric Loop (Runs Every 5 Seconds)
+    
+    loop Every 5 Seconds
+        Worker Node->>Manager Backend: 4. POST Node/Container Telemetry (with JWT Header)
+        Manager Backend->>Cache/DB: 5. Cache Live Metrics & Store in History
+        Manager Backend->>Dashboard Client: 6. Broadcast Real-Time Metrics (WebSockets)
+        Worker Node->>Manager Backend: 7. POST Heartbeat (with JWT Header)
+        Manager Backend->>Dashboard Client: 8. Update Live Node Online/Offline Status
+    end
 ```
 
 ---
 
-# 🛠 Tech Stack
+## 🛠️ Installation & Setup (Offline / Air-Gapped Guide)
 
-## Backend
-
-- FastAPI
-- SQLAlchemy
-- PostgreSQL
-- Redis
-- JWT Authentication
-- WebSockets
-- Pydantic
-- psutil
-- Docker SDK
+This guide walks you through setting up the central **Manager Hub** and linking individual **Worker Nodes** to it.
 
 ---
 
-## Frontend
+### 📦 Phase 1: Package Dependencies (On an Internet-Connected Machine)
 
-- Next.js
-- React
-- TypeScript
-- TailwindCSS
-- Recharts
+Before transferring files to your offline network, run the packager script on an internet-enabled PC.
+
+1. **Clone the Repository:**
+   ```bash
+   git clone https://github.com/Yash6163/Final-Cluster-Dash-Purely-Offline-Drop-.git
+   cd Final-Cluster-Dash-Purely-Offline-Drop-
+   ```
+
+2. **Run the Packager Script:**
+   ```bash
+   chmod +x package-offline.sh
+   ./package-offline.sh
+   ```
+   * **What this does:**
+     * Compiles and exports the Next.js static build into HTML/JS files under `frontend/out`.
+     * Downloads offline Python wheels (`.whl`) matching Linux `x86_64` (Python 3.9/Rocky Linux 9.6) to `offline-assets/wheels`.
+
+3. **Transfer the Assets:**
+   Compress and copy the entire workspace folder (containing `offline-assets`, `backend`, `frontend`, and `worker`) to a USB drive and move it to your offline servers.
 
 ---
 
-## Infrastructure
+### 👑 Phase 2: Set Up the Central Manager (The Monitoring Hub)
 
-- Docker
-- Docker Compose
-- Docker Swarm
-- Linux
-- Nginx Ready
-- Local Network Deployment
+The Manager machine hosts the central database, caches telemetry, receives worker metrics, and serves the dashboard UI to browser clients.
+
+#### 1. Launch the Manager
+Transfer the workspace folder to the Manager machine and start the launcher script:
+```bash
+chmod +x start-offline-manager.sh
+./start-offline-manager.sh
+```
+
+* **What happens behind the scenes:**
+  * It sets up a Python virtual environment under `backend/venv`.
+  * It installs backend dependencies offline from the local `offline-assets/wheels`.
+  * It automatically detects the Manager's local network IP address (e.g., `192.168.1.100`).
+  * It boots the FastAPI server (Uvicorn) on port **8000** which serves **both** the Next.js dashboard UI at `/` and backend endpoints at `/api/v1`.
+
+#### 2. Access the Manager Dashboard
+Once started, open a browser on any device in the same network and navigate to:
+* **Frontend Web Dashboard**: `http://<MANAGER_IP>:8000`
+* **Swagger API Documentation**: `http://<MANAGER_IP>:8000/docs`
+
+#### 3. Database & Caching Overrides (Optional)
+By default, the Manager runs with an automatic SQLite database and in-memory caching fallback. If you prefer to connect to actual PostgreSQL and Redis services, configure them in `backend/.env`:
+```ini
+# PostgreSQL Config
+POSTGRES_SERVER=localhost
+POSTGRES_USER=postgres
+POSTGRES_PASSWORD=postgres
+POSTGRES_DB=clusterdash
+POSTGRES_PORT=5432
+
+# Redis Config
+REDIS_HOST=localhost
+REDIS_PORT=6379
+```
 
 ---
 
-# 📂 Project Structure
+### 📡 Phase 3: Set Up and Connect Worker Nodes (The Servers to Monitor)
+
+Perform this setup on **every physical machine, virtual machine, or Rocky Linux node** that you want to register and monitor in your cluster.
+
+#### 1. Transfer Worker Files
+On each node, copy only the following items from the project folder:
+* The `worker` directory.
+* The `offline-assets` directory (contains the cached dependency wheels).
+
+#### 2. Start the Setup Daemon
+
+##### On Linux or macOS Nodes:
+```bash
+cd worker
+chmod +x run-worker.sh
+./run-worker.sh
+```
+
+##### On Windows Nodes (PowerShell / Command Prompt):
+```cmd
+cd worker
+run-worker.bat
+```
+
+#### 3. Respond to Connection Prompts
+When you execute the worker script, it will interactively prompt you for settings:
+1. **Enter Manager IP Address**: Enter the local IP address of your Manager server (e.g., `192.168.1.100` printed in Phase 2). Press Enter to default to `localhost`.
+2. **Enter Node Role**: Enter the role you want this machine to display on the topology map (`worker` or `manager`). Press Enter to default to `worker`.
+
+#### 4. Verification
+The script will perform the following actions:
+* Sets up a virtual environment at `worker/venv`.
+* Installs dependencies offline using local wheel files.
+* Registers itself at `http://<MANAGER_IP>:8000/api/v1/register` using the secret key `clusterdash-worker-secret-token`.
+* Saves its registration credentials to `worker/.worker_config.json` so it can automatically resume on restarts.
+* Streams live CPU, memory, storage, interface throughput, and container stats to the Manager every 5 seconds.
+
+---
+
+## 🔒 Security & Node Handshake Flow
+
+```text
+                  Worker Daemon Boot
+                           │
+                           ▼
+            Does worker/.worker_config.json exist?
+             ├── YES ──► Load JWT and resume streaming telemetry
+             └── NO  ──► Initiate node registration handshake
+                           │
+                           ▼
+          POST /api/v1/register (Shared Secret Token)
+                           │
+                           ▼
+        Backend creates record & issues unique JWT Token
+                           │
+                           ▼
+        Save Token & Node ID to worker/.worker_config.json
+                           │
+                           ▼
+           Authenticated Metrics & Heartbeat Uploads
+```
+
+---
+
+## 📂 Project Structure
 
 ```text
 ClusterDash/
-
-├── backend/
+├── backend/                  # Central FastAPI Backend Engine
 │   ├── app/
-│   │   ├── api/
-│   │   ├── adapters/
-│   │   ├── core/
-│   │   ├── database/
-│   │   ├── domain/
-│   │   ├── models/
-│   │   ├── schemas/
-│   │   ├── services/
-│   │   └── websocket/
-│   ├── main.py
-│   └── Dockerfile
+│   │   ├── api/              # REST Endpoints and WebSockets
+│   │   ├── adapters/         # Docker client and physical storage adapters
+│   │   ├── core/             # Settings, DB config, and Redis hooks
+│   │   ├── domain/           # System core model declarations
+│   │   └── services/         # Node service, alerts, and registration
+│   ├── main.py               # Application entry point
+│   └── requirements.txt      # Python dependencies for backend server
 │
-├── frontend/
-│   ├── src/
-│   ├── public/
-│   └── Dockerfile
+├── frontend/                 # Next.js React Dashboard Interface
+│   ├── src/                  # React views, charts, and topologies
+│   ├── next.config.js        # Output format is configured as 'export'
+│   └── package.json          # Node dependencies
 │
-├── worker/
-│   ├── daemon.py
-│   └── Dockerfile
+├── worker/                   # Distributed Node Daemon
+│   ├── daemon.py             # Active telemetry scraper & heartbeat client
+│   ├── requirements.txt      # Daemon libraries (psutil, requests)
+│   ├── run-worker.sh         # Interactive setup utility for Linux/macOS
+│   └── run-worker.bat        # Interactive setup utility for Windows
 │
-├── docker-compose.yml
-├── docker-compose.swarm.yml
-└── README.md
+├── offline-assets/           # Pre-downloaded Wheels & offline packages
+├── start-offline-manager.sh  # Manager launch script
+├── package-offline.sh        # Dependency grabber and build script
+└── README.md                 # Project handbook (this file)
 ```
 
 ---
 
-# 🔐 Authentication Flow
+## 📊 Collected Telemetry Metrics
 
-```text
-Worker Starts
-      │
-      ▼
-Registers with Backend
-      │
-      ▼
-Receives JWT Token
-      │
-      ▼
-Authenticated Metrics Upload
-      │
-      ▼
-Heartbeat Every 5 Seconds
-      │
-      ▼
-Dashboard Updates Live
-```
+| Telemetry Group | Metrics Tracked |
+| :--- | :--- |
+| **Node host metrics** | CPU Usage (%), Memory Usage (%), Storage space, Network throughput (MB/s up/down), CPU load average, Host Uptime |
+| **Container metrics** | List of containers, container state (running/exited/paused), memory allocation (%), CPU execution (%), restarts |
+| **Alert telemetry** | Trigger alarms for Resource Spikes, Dead Heartbeats, or crash reports on target applications |
 
 ---
 
-# ⚡ Live Data Pipeline
+## 👨‍💻 Author & Support
 
-```text
-Docker Engine
-       │
-       ▼
-Worker Daemon
-       │
-       ▼
-REST API
-       │
-       ▼
-Redis Cache
-       │
-       ▼
-PostgreSQL
-       │
-       ▼
-WebSocket
-       │
-       ▼
-Next.js Dashboard
-```
+Developed with ❤️ by **Yash Kumar**  
+Jaypee Institute of Information Technology  
+*B.Tech in Computer Science Engineering*  
 
----
-
-# 🚀 Running Locally
-
-## Clone Repository
-
-```bash
-git clone https://github.com/Yash6163/Final-Cluster-Dash-Purely-Offline-Drop-.git
-
-cd Final-Cluster-Dash-Purely-Offline-Drop-
-```
-
----
-
-## Start Everything
-
-```bash
-docker compose up --build
-```
-
----
-
-## Access Services
-
-| Service | URL |
-|----------|-----|
-| Dashboard | http://localhost:3000 |
-| Backend API | http://localhost:8000 |
-| Swagger Docs | http://localhost:8000/docs |
-
----
-
-# 🌐 Distributed Deployment
-
-Initialize Docker Swarm
-
-```bash
-docker swarm init
-```
-
-Join Worker
-
-```bash
-docker swarm join --token <TOKEN> <MANAGER_IP>:2377
-```
-
-Deploy Stack
-
-```bash
-docker stack deploy -c docker-compose.swarm.yml clusterdash
-```
-
-Run Worker Daemon
-
-```bash
-python daemon.py
-```
-
-Workers automatically
-
-- Register themselves
-- Authenticate
-- Collect telemetry
-- Send heartbeats
-- Stream metrics
-
----
-
-# 📊 Metrics Collected
-
-## Node Metrics
-
-- CPU Usage
-- Memory Usage
-- Disk Usage
-- Network Throughput
-- Uptime
-- Load Average
-
----
-
-## Container Metrics
-
-- Running Containers
-- Container Status
-- CPU %
-- Memory %
-- Restart Count
-- Image
-- Health Status
-
----
-
-# 🚨 Alert Engine
-
-ClusterDash continuously checks incoming telemetry against configurable thresholds.
-
-Supported alerts include
-
-- High CPU Usage
-- High RAM Usage
-- High Disk Usage
-- Offline Nodes
-- Container Failures
-- Missing Heartbeats
-
-Alerts are immediately broadcast to every connected dashboard using WebSockets.
-
----
-
-# 🧠 Software Architecture
-
-The project follows **Clean Architecture** principles.
-
-```
-Presentation Layer
-
-↓
-
-API Layer
-
-↓
-
-Service Layer
-
-↓
-
-Repository Layer
-
-↓
-
-Database
-```
-
-Benefits:
-
-- Loose coupling
-- Easy testing
-- Easy adapter replacement
-- Scalable architecture
-- Industry-standard design
-
----
-
-# 🎯 Future Improvements
-
-- Prometheus Integration
-- Grafana Support
-- Kubernetes Monitoring
-- Node Exporter
-- Role Based Access Control
-- Email Alerts
-- Slack Integration
-- Mobile Dashboard
-- Historical Analytics
-- Predictive Failure Detection using ML
-
----
-
-# 👨‍💻 Author
-
-**Yash Kumar**
-
-B.Tech Computer Science Engineering
-
-Jaypee Institute of Information Technology
-
----
-
-# ⭐ Support
-
-If you found this project useful, consider giving it a ⭐ on GitHub.
-
-It helps the project reach more developers and motivates future improvements.
+If you find ClusterDash helpful for your local network, feel free to give the repository a ⭐ on [GitHub](https://github.com/Yash6163/Final-Cluster-Dash-Purely-Offline-Drop-).
