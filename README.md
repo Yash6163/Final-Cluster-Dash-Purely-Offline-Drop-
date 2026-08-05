@@ -8,15 +8,22 @@
 
 ## 📸 Dashboard Overview
 
-*(Place your dashboard previews here)*
+Below are screenshots of the ClusterDash prototype running in a local Swarm network:
 
-```text
-images/
-├── dashboard.png      (Real-time live telemetry metrics)
-├── topology.png       (Swarm topology visualization of nodes)
-├── alerts.png         (Real-time alert console)
-└── containers.png     (Docker container metrics and health)
-```
+### 📊 Central Swarm Dashboard
+![Central Swarm Dashboard](images/dashboard.jpg)
+
+### 🗺️ Swarm Network Topology Map
+![Swarm Network Topology Map](images/topology.jpg)
+
+### ⚙️ Node System Information
+![Node System Specs](images/system_info.jpg)
+
+### 💽 Disk Partitions & Network Interfaces
+![Disk and Network details](images/disk_network.jpg)
+
+### 📈 Thread & Process Monitor
+![Thread and Process monitor](images/processes.jpg)
 
 ---
 
